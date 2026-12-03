@@ -1,0 +1,8 @@
+/* FORWeb official SVG branding; application/data styles remain owned by each app. */
+img[src^="/logo.svg"]{object-fit:contain!important;filter:none!important}
+.forweb-city-logo{display:inline-block;width:46px;height:46px;flex:0 0 46px;vertical-align:middle}
+.forweb-brand-row{display:flex;align-items:center;gap:12px;min-width:0}
+.forweb-brand-text{min-width:0}
+#panel-header>.forweb-city-logo{display:block;margin:10px 0}
+.identity>.forweb-city-logo{width:46px;height:46px}
+@media(max-width:540px){.forweb-city-logo{width:38px;height:38px;flex-basis:38px}.identity>.forweb-city-logo{width:38px;height:38px}.forweb-brand-row{gap:9px}}
