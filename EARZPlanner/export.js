@@ -42,7 +42,7 @@ function withPlanLayer(c,grp,fn){return new Promise((resolve,reject)=>{require([
  const view=c.view,gl=new GraphicsLayer({title:'Planned schedule (export)'}),saved={};
  for(const g of grp)for(const e of g.items.filter(x=>x.asset.kind==='mains'))if(e.asset.feature?.geometry)gl.add(new Graphic({geometry:e.asset.feature.geometry,symbol:{type:'simple-line',color:g.color,width:4.5,cap:'round',join:'round'}}));
  for(const g of grp)for(const e of g.items.filter(x=>x.asset.kind==='manholes'))if(e.asset.feature?.geometry)gl.add(new Graphic({geometry:e.asset.feature.geometry,symbol:{type:'simple-marker',color:g.color,size:9,outline:{color:'#ffffff',width:1.3}}}));
- try{for(const k of ['mains','manholes']){saved[k]={op:c.layers[k].opacity,filter:c.lvs[k]?.filter};c.layers[k].opacity=0.35;if(c.lvs[k])c.lvs[k].filter=null;}c.clearHighlight();view.map.add(gl);
+ try{for(const k of ['mains','manholes']){saved[k]={op:c.layers[k].opacity,filter:c.lvs[k]?.filter};c.layers[k].opacity=0.35;if(c.lvs[k])c.lvs[k].filter=null;}c.clearHighlight();if(c.planOverlay)c.planOverlay.visible=false;view.map.add(gl);
   stage('layer');const glv=await view.whenLayerView(gl);await new Promise(r=>setTimeout(r,300));stage('waiting for map');
   const drawn=await Promise.race([ru.whenOnce(()=>!view.updating&&!glv.updating&&!c.lvs.mains?.updating&&!c.lvs.manholes?.updating).then(()=>true),new Promise(r=>setTimeout(()=>r(false),30000))]);
   if(!drawn)throw Error('The map did not finish drawing the schedule, so nothing was exported. Keep this browser tab visible and try again.');
