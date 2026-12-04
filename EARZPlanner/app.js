@@ -14,7 +14,7 @@ let ends=new Map();const autoBy=new Map();
 // Identifier = '<upstream MH>_<downstream MH>' (downstream may be a lift station BHLS/TFLS or WWTP, which are not manholes).
 // Ernie 2026-12-03. Identifier match is used first; geometry (nearest manhole within ~8 m of each end vertex) fills gaps,
 // e.g. where the public view hides the Identifier. linkStats records which method linked each end.
-const NON_MH=/^(BHLS|TFLS|WWTP)$/i;let linkStats={};
+const NON_MH=/^(BHLS|TFLS|SFLS|SELS|TSLS|DM1LS|DM2LS|DME\d|IYLS|WWTP|STUB\w*)$/i; // facility codes (Ernie 2026-12-04)let linkStats={};
 function mhNum(v){return String(v??'').trim().toUpperCase();}
 function linkEnds(){ends=new Map();linkStats={identifier:0,geometry:0,facility:0,unmatched:0,mains:0};const mh=state.assets.filter(a=>a.kind==='manholes'&&Number.isFinite(a.feature?.geometry?.x));const byNum=new Map();for(const h of mh){const n=mhNum(h.attributes.Manhole_Num);if(n)byNum.set(n,h);}const tol=9;
  const near=(x,y)=>{let best=null,bd=tol;for(const h of mh){const d=Math.hypot(h.feature.geometry.x-x,h.feature.geometry.y-y);if(d<=bd){bd=d;best=h;}}return best;};

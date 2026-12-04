@@ -4,8 +4,8 @@ window.EARZ_CONFIG=Object.freeze({
  sourceScope:"Insp_Cycle = 'Edwards Aquifer Recharge Zone'",
  sources:{mains:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/Wastewater_Main_(View)/FeatureServer/3',manholes:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/Wastewater_Manhole_(View)/FeatureServer/1'},
  rechargeUrl:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/EdwardsAquiferRechargeZone/FeatureServer/0',
- planTables:{mains:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/CoFORU_EARZ_InspectionPlanning/FeatureServer/0',manholes:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/CoFORU_EARZ_InspectionPlanning/FeatureServer/1'},persistenceVerified:false,
+ planTables:{mains:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/CoFORU_EARZ_InspectionPlanning/FeatureServer/0',manholes:'https://services6.arcgis.com/Cnwpb7mZuifVHE6A/arcgis/rest/services/CoFORU_EARZ_InspectionPlanning/FeatureServer/1'},persistenceVerified:true,
  // Service a9fc85f61c5849aa99931280d2ee2ccb: private, FORU-only, Create/Query, unique RevisionKey; owner tests 12/12 PASS 2026-12-03.
- // persistenceVerified stays false until the real Utilities_fairoaksranch sign-in/save/reload trial passes (EARZ-HOSTED-R1-20261203).
+ // Saving enabled 2026-12-04 at Ernie's direction (EARZ-PR-R6-20261204); first live save/reload trial run the same day.
  historyUrl:'',sharepointLibraryUrl:''
 });
