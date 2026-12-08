@@ -12,4 +12,4 @@
    - Display only: no schema or service change.
 5. Branding: official City logo.svg (SHA-256 c9d1d2dd...0253) and shared colours.
 6. Rollback: revert this folder's PR. Cloud rollback steps are in the owner records (EARZ-HOSTED-R1-20261203).
-7. History: 2026-12-03 R2 usability/tour source (Codex) configured for the hosted service by Claude Code. 2026-12-04 R8 saved-plan window (Claude Code; headless tests SavedUI 22/22 and R5UI 24/24). 2026-12-08 R9: Locate centres assets beside the open saved-plan window; singular wording fix.
+7. History: 2026-12-03 R2 usability/tour source (Codex) configured for the hosted service by Claude Code. 2026-12-04 R8 saved-plan window (Claude Code; headless tests SavedUI 22/22 and R5UI 24/24). 2026-12-08 R9: Locate centres assets beside the open saved-plan window; singular wording fix. 2026-12-08 R10: save message uses singular/plural correctly ("1 change"); the pre-sign-in Help note says ArcGIS may ask you to Allow the planner in a new browser session. The gis.local route /Utilities/Collection/EARZ/beta/ now forwards here (EARZ-IIS-POINTER-R4-20261208).
