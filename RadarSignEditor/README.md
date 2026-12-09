@@ -14,7 +14,7 @@ RadarSignEditor/
   logo.svg     City seal (copy of ParcelEditor/logo.svg)
 ```
 
-Auth: OAuth 2.0 redirect (no popup), app ID DhZk7VoirUPP4Sa2. The redirect URI `https://cofor-gis.github.io/gis-apps/RadarSignEditor/` must be registered on that app. Editing rights come from AGOL sharing of the authoritative layer (owner only at launch).
+Auth: OAuth 2.0 redirect (no popup), app ID (shared City app; see APP_ID in index.html). The redirect URI `https://cofor-gis.github.io/gis-apps/RadarSignEditor/` must be registered on that app. Editing rights come from AGOL sharing of the authoritative layer (owner only at launch).
 
 ## Conventions
 
@@ -41,4 +41,4 @@ Project records (in `C:\GIS\Traffic\_project\`): `Traffic_Radar_User_and_Admin_G
   - DM Sans and Playfair Display (lining figures) replace Bricolage Grotesque and Manrope. Unit and site IDs are in JetBrains Mono.
   - The app's colour variables point at `_design/` tokens; `_design/components.css` and `_design/tokens.css` are copied into the page.
   - The header rule and focus colour are sage; Save uses the primary-action colour.
-  - Unchanged: layout, redirect OAuth (app ID DhZk7VoirUPP4Sa2), CONFIG, SDK 4.31, layers, queries, editing behaviour, and the Fixed/Floating/Retired data colours. The script is byte-identical.
+  - Unchanged: layout, redirect OAuth (app ID (shared City app; see APP_ID in index.html)), CONFIG, SDK 4.31, layers, queries, editing behaviour, and the Fixed/Floating/Retired data colours. The script is byte-identical.
