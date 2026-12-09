@@ -33,7 +33,7 @@ PavementEstimator/
     mock-sdk.js     fake ArcGIS SDK, fake roads and rates
 ```
 - **Hosting (rule R1, Ernie 2026-11-02):** apps that sign in to ArcGIS Online run from GitHub Pages over https. gis.local only links to this URL.
-- **Auth:** OAuth 2.0 redirect, app ID `DhZk7VoirUPP4Sa2`. The redirect URI `https://cofor-gis.github.io/gis-apps/PavementEstimator/` (exact, trailing slash) must be registered on that app.
+- **Auth:** OAuth 2.0 redirect, app ID (shared City app; see CONFIG.appId in index.html). The redirect URI `https://cofor-gis.github.io/gis-apps/PavementEstimator/` (exact, trailing slash) must be registered on that app.
 - **Public repo:** the code is public; it holds item IDs and field names only. Who can read and who can edit comes from ArcGIS Online sharing.
 
 ## 3. Data sources
@@ -66,7 +66,7 @@ PavementEstimator/
 ### Deploy or update (Ernie; no command line needed)
 1. Changes come as a pull request into `main` of `CoFOR-GIS/gis-apps`. Review the **Files changed** tab, click **Merge pull request**, then **Confirm merge**.
 2. Open the **Actions** tab and wait for the newest **pages build and deployment** run to show a green tick (1-3 minutes).
-3. First deployment only: register the redirect URI. At https://fairoaksranch.maps.arcgis.com open **Content**, open the OAuth application item with App ID `DhZk7VoirUPP4Sa2`, go to **Settings** > **Registered info** > **Update** (newer versions: **Credentials** > **Redirect URLs**), add `https://cofor-gis.github.io/gis-apps/PavementEstimator/` exactly, and save.
+3. First deployment only: register the redirect URI. At https://fairoaksranch.maps.arcgis.com open **Content**, open the OAuth application item with App ID (shared City app; see CONFIG.appId in index.html), go to **Settings** > **Registered info** > **Update** (newer versions: **Credentials** > **Redirect URLs**), add `https://cofor-gis.github.io/gis-apps/PavementEstimator/` exactly, and save.
 4. Open the app URL and press Ctrl+F5. Expected result: sign-in, then the road list, the map and the empty estimate (first visit: the walk-through opens).
 5. Ask ChatGPT for the gis.local entry point through `gis-ops/log/AI_COORDINATION.md`.
 
