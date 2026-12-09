@@ -60,13 +60,13 @@ Added as a dedicated profile, replacing the prior practice of folding ENG into A
 - Dashed white-cased line symbol that reads on aerial and on light/topo basemaps.
 - Basemap switcher (gray, topo, streets, hybrid, satellite, dark).
 - Parcels reference layer (Item `bd5079b30310433998c6a54652074dd6`) with address/subdivision/unit popup.
-- OAuth via app `DhZk7VoirUPP4Sa2` (survey view is internal).
+- OAuth via app (shared City app; see APP_CONFIG.oauthAppId in index.html) (survey view is internal).
 - Files: `index.html`, `README.md`.
 
 ### Deployment
 - Folder-per-app `MetesBounds/` with `index.html` + `logo.svg` + `README.md`.
 - Deploy on GitHub Pages: `cofor-gis/gis-apps/MetesBounds/` -> `https://cofor-gis.github.io/gis-apps/MetesBounds/`. (Updated 2026-11-02, rule R1: OAuth apps need an https redirect URI, so gis.local can only carry a link/redirect to it.)
-- Register the deployment URL as an OAuth redirect URI on `DhZk7VoirUPP4Sa2`.
+- Register the deployment URL as an OAuth redirect URI on (shared City app; see APP_CONFIG.oauthAppId in index.html).
 
 ### App open items
 - Verify the quadrant decoding against a known plat (open a survey, confirm the first label).
