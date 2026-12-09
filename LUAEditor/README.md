@@ -30,7 +30,7 @@ LUAEditor/
     smoke.test.js   start screen at 1280 px and 390 px (Playwright)
 ```
 - **Hosting (rule R1, Ernie 2026-11-02):** apps that sign in to ArcGIS Online are served over https from GitHub Pages. ArcGIS Online will not accept `http://gis.local/...` as a redirect URI. GitHub Pages publishes the `main` branch of `CoFOR-GIS/gis-apps`, so this folder is live at https://cofor-gis.github.io/gis-apps/LUAEditor/ once merged.
-- **Auth:** OAuth 2.0 redirect (no popup) with app ID `DhZk7VoirUPP4Sa2`. The redirect URI `https://cofor-gis.github.io/gis-apps/LUAEditor/` (exact, with trailing slash) must be registered on that app.
+- **Auth:** OAuth 2.0 redirect (no popup) with app ID (shared City app; see CONFIG.appId in index.html). The redirect URI `https://cofor-gis.github.io/gis-apps/LUAEditor/` (exact, with trailing slash) must be registered on that app.
 - **gis.local:** no app files on IIS. ChatGPT adds the internal entry point (link and/or redirect page) on the gis.local section home page it chooses.
 - **Public repo:** the source is publicly readable. It holds no data, credentials or tokens; the editing view is shared only to LUA Editors, so nobody else can read or edit through it.
 
@@ -56,7 +56,7 @@ LUAEditor/
 4. Open https://cofor-gis.github.io/gis-apps/LUAEditor/ and press Ctrl+F5. The start screen shows the City seal and "Signing in to ArcGIS Online".
 5. First deployment only: register the redirect URI.
    1. Go to https://fairoaksranch.maps.arcgis.com and sign in. Open **Content**.
-   2. Open the OAuth application item whose App ID is `DhZk7VoirUPP4Sa2`. It already lists `https://cofor-gis.github.io/gis-apps/RadarSignEditor/` as a redirect URI.
+   2. Open the OAuth application item whose App ID is (shared City app; see CONFIG.appId in index.html). It already lists `https://cofor-gis.github.io/gis-apps/RadarSignEditor/` as a redirect URI.
    3. Go to **Settings**. Under **Application settings / Registered info**, click **Update**. In newer ArcGIS Online versions this is **Credentials** then **Redirect URLs**.
    4. Add exactly `https://cofor-gis.github.io/gis-apps/LUAEditor/` (https, trailing slash). Click **Add**, then **Update** / **Save**.
    5. Expected: the URI is listed next to the RadarSignEditor one. Reload the app; the ArcGIS sign-in page opens without an "invalid redirect_uri" error.
