@@ -4,7 +4,7 @@
   - Never commit data, CSV exports, credentials, tokens or personal information.
   - Never push to `main`. Work on a branch and open a pull request; Ernie merges, and merging makes it live.
 - **R1 hosting (Ernie 2026-11-02).**
-  - Any app that signs in to ArcGIS Online (OAuth app `DhZk7VoirUPP4Sa2`, redirect flow) is served from here at `https://cofor-gis.github.io/gis-apps/<App>/`. That exact URL is registered as a redirect URI.
+  - Any app that signs in to ArcGIS Online (OAuth app (shared City app; its ID is in each app's config, e.g. EARZPlanner/config.js), redirect flow) is served from here at `https://cofor-gis.github.io/gis-apps/<App>/`. That exact URL is registered as a redirect URI.
   - gis.local is http only and cannot be registered.
   - gis.local carries only a link and/or redirect to the app. ChatGPT chooses the section home page and installs it (local lane). Ask for it in `gis-ops/log/AI_COORDINATION.md`.
 - **Records live in the private repo `CoFOR-GIS/gis-ops`**: work orders, decisions, logs, handoffs. Read its `CLAUDE.md`, `README.md`, the newest `handoff/CONTEXT_PACKET_*.md` and the project's `handoff/<project>/README.md` before working.
