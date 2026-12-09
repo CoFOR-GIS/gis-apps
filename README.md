@@ -27,7 +27,7 @@ Each app folder has its own README with its URL, layers, sign-in and rules.
 
 ## 3. Data sources
 - ArcGIS Online org `fairoaksranch`, at https://fairoaksranch.maps.arcgis.com.
-- Apps sign in with OAuth app ID `DhZk7VoirUPP4Sa2`, using the redirect flow.
+- Apps sign in with OAuth app ID (shared City app; its ID is in each app's config, e.g. EARZPlanner/config.js), using the redirect flow.
 - Access comes from ArcGIS sharing: groups and views. It does not come from this code.
 
 ## 4. Procedure
@@ -55,7 +55,7 @@ Each app folder has its own README with its URL, layers, sign-in and rules.
 4. **Check the page.** Open `https://cofor-gis.github.io/gis-apps/<App>/` and press Ctrl+F5.
 5. **First deployment only: register the redirect URI.**
    1. Go to fairoaksranch.maps.arcgis.com and open **Content**.
-   2. Open the application item whose App ID is `DhZk7VoirUPP4Sa2`.
+   2. Open the application item whose App ID is (shared City app; its ID is in each app's config, e.g. EARZPlanner/config.js).
    3. Go to **Settings** → **Registered info** → **Update**. In newer ArcGIS Online versions this is **Credentials** → **Redirect URLs**.
    4. Add the exact app URL, including the trailing slash, and save.
    5. Expected result: the app's sign-in page opens with no "invalid redirect_uri" error.
