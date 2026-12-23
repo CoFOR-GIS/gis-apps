@@ -65,7 +65,7 @@ function updateDates(){const d=C.dates(state.year);$('dates').textContent=d.labe
 function dirty(){return state.staged.size>0;}
 function orderedSelection(){const by=new Map(state.assets.map(a=>[a.key,a]));return [...state.selected].map(k=>by.get(k)).filter(Boolean);}
 function render(){const rows=visible();if(!state.selected.size)state.showAll=false;const order=orderedSelection(),showSel=order.length>0&&!state.showAll,listRows=showSel?[...order].reverse():rows;if(showSel&&order.length!==state.lastSel)state.page=0;state.lastSel=order.length;const pages=Math.max(1,Math.ceil(listRows.length/20));state.page=Math.min(state.page,pages-1);const list=$('list');list.replaceChildren();for(const a of listRows.slice(state.page*20,state.page*20+20)){const row=node('div',null,list,'asset'),check=node('input',null,row);check.type='checkbox';check.checked=state.selected.has(a.key);check.id='asset-'+a.globalid;check.setAttribute('aria-label','Select '+a.label);check.onchange=()=>{check.checked?selectAsset(a):deselectAsset(a);updateSelection();render();};const label=node('label',null,row);label.htmlFor=check.id;if(showSel)node('span','#'+(order.indexOf(a)+1)+' added',label,'order');node('strong',displayLabel(a),label);node('small',a.kind==='mains'?(a.feet===null?'Length not recorded':Math.round(a.feet).toLocaleString()+' ft'):'Last recorded year: '+(a.legacyYear||'Unknown'),label);node('small','Legacy status: '+a.legacyStatus,label);const saved=state.plans.get(a.key),staged=state.staged.get(a.key);node('span',staged?'Draft: '+staged.attributes.Status:saved?.Status||'Unplanned',row,'badge');const tools=node('div',null,row,'asset-actions');const b=node('button','Locate',tools,'inspect');b.type='button';b.setAttribute('aria-label','Locate '+displayLabel(a)+' on map');b.onclick=()=>locate(a);const info=node('button','Info',tools,'inspect');info.type='button';info.setAttribute('aria-label','Information for '+displayLabel(a));info.onclick=()=>{detail(a);document.dispatchEvent(new CustomEvent('earz:asset'));};}
-if(!listRows.length)node('p',state.ready?'No assets match these filters.':'Source records are loading or unavailable.',list,'caption');$('resultCount').textContent=showSel?order.length+' selected | newest first':rows.length+' matching';$('pageInfo').textContent=(state.page+1)+' / '+pages;$('previous').disabled=state.page===0;$('next').disabled=state.page>=pages-1;const m=C.metrics(state.assets,state.plans);$('mainCount').textContent=m.mains.toLocaleString();$('mainFeet').textContent=Math.round(m.feet).toLocaleString()+(m.missingLength?' | incomplete':'');$('mhCount').textContent=m.manholes.toLocaleString();$('planCount').textContent=state.plans.rows?m.planned.toLocaleString():'Unavailable';for(const k of keys)if(state.ready&&!state.busy&&lvs[k]){const ids=rows.filter(a=>a.kind===k).map(a=>a.oid);lvs[k].filter=ids.length?{objectIds:ids}:{where:'1=0'};}$('selectFiltered').disabled=!state.ready||state.busy;$('stage').disabled=!state.selected.size||state.busy||state.unknownSave;$('save').disabled=!dirty()||!state.writeReady||state.busy||state.unknownSave;$('export').disabled=!dirty()||state.busy;$('discard').disabled=!dirty()||state.busy;$('refresh').disabled=state.busy;$('fy').disabled=state.busy||state.unknownSave;$('draftCount').textContent=state.staged.size?state.staged.size+(state.staged.size===1?' draft entry for FY ':' draft entries for FY ')+state.year+'. '+(state.writeReady?'Review before saving.':'Download a copy to keep your work.'):'No changes staged.';updateSelection();renderSaved();drawPlanColors();document.dispatchEvent(new CustomEvent('earz:state'));}
+if(!listRows.length)node('p',state.ready?'No assets match these filters.':'Source records are loading or unavailable.',list,'caption');$('resultCount').textContent=showSel?order.length+' selected | newest first':rows.length+' matching';$('pageInfo').textContent=(state.page+1)+' / '+pages;$('previous').disabled=state.page===0;$('next').disabled=state.page>=pages-1;const m=C.metrics(state.assets,state.plans);$('mainCount').textContent=m.mains.toLocaleString();$('mainFeet').textContent=Math.round(m.feet).toLocaleString()+(m.missingLength?' | incomplete':'');$('mhCount').textContent=m.manholes.toLocaleString();$('planCount').textContent=state.plans.rows?m.planned.toLocaleString():'Unavailable';for(const k of keys)if(state.ready&&!state.busy&&lvs[k]){const ids=rows.filter(a=>a.kind===k).map(a=>a.oid);lvs[k].filter=ids.length?{objectIds:ids}:{where:'1=0'};}$('selectFiltered').disabled=!state.ready||state.busy;$('stage').disabled=!state.selected.size||state.busy||state.unknownSave;$('save').disabled=!dirty()||!state.writeReady||state.busy||state.unknownSave;$('export').disabled=!dirty()||state.busy;$('discard').disabled=!dirty()||state.busy;$('refresh').disabled=state.busy;$('fy').disabled=state.busy||state.unknownSave;$('draftCount').textContent=state.staged.size?state.staged.size+(state.staged.size===1?' draft entry for FY ':' draft entries for FY ')+state.year+'. '+(state.writeReady?'Review before saving.':'Download a recovery file to resume later.'):'No changes staged.';updateSelection();renderSaved();drawPlanColors();document.dispatchEvent(new CustomEvent('earz:state'));}
 // ---- R8 saved plan: summary line, window over the map, map colours (Ernie 2026-12-04) ----
 const STATUS_COLOR={'Proposed':'#7b5cb8','Scheduled':'#1d6fd8','In progress':'#d97a00','Completed':'#0f766e','Deferred':'#b42318'};
 const byKey=()=>new Map(state.assets.map(a=>[a.key,a]));
@@ -229,6 +229,109 @@ function stage(){
   document.dispatchEvent(new CustomEvent('earz:staged'));
  }catch(e){say(e.message,true);}
 }
+// Recovery files hold only the fields required to rebuild a draft against a loaded plan.
+// No map geometry, authentication material, or automatic draft storage.
+const recoveryFormat='EARZ-draft-v1',recoveryLimit=8*1024*1024;
+function savedStamp(p){
+ return p?JSON.stringify([p.RevisionKey,C.guid(p.GlobalID),p.EditDate]):null;
+}
+function rebindDraft(assets,plans){
+ const current=new Map(assets.map(a=>[a.key,a])),next=new Map();
+ for(const [key,entry] of state.staged){
+  const asset=current.get(key),base=plans.get(key);
+  if(!asset||savedStamp(base)!==savedStamp(entry.baseline))
+   throw Error('Draft conflict for '+displayLabel(entry.asset)+'. The saved revision or asset scope changed. Download your work before comparing plans.');
+  next.set(key,{...entry,asset,baseline:base?{...base}:null,attributes:{...entry.attributes,AssetLabel:asset.label.trim().slice(0,160)}});
+ }
+ return next;
+}
+function canRecover(){
+ return !!state.user&&state.ready&&!state.busy&&!state.unknownSave&&!state.writeReady&&!!state.plans.rows;
+}
+function recoveryMessage(text,error=false){
+ const msg=$('recoveryMessage');
+ msg.className=error?'form-error':'review-notice';
+ msg.textContent=text;msg.hidden=!text;
+}
+function downloadRecovery(){
+ if(!canRecover()||!dirty())return;
+ try{
+  const entries=[...state.staged.values()].map(({asset,baseline,attributes})=>({
+   kind:asset.kind,id:asset.globalid,base:savedStamp(baseline),fields:C.validateForm(attributes,state.year)
+  }));
+  const created=new Date().toISOString();
+  const pack={format:recoveryFormat,account:state.user,year:state.year,created,entries};
+  const file=new Blob([JSON.stringify(pack)],{type:'application/json'});
+  if(file.size>recoveryLimit)throw Error('Draft exceeds the recovery size limit. Download the CSV and contact GIS.');
+  const url=URL.createObjectURL(file),link=document.createElement('a');
+  link.href=url;
+  link.download='EARZ-FY'+state.year+'-DRAFT-'+created.replace(/[:.]/g,'-')+'.json';
+  try{link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),10000);}
+  recoveryMessage('Check your downloads for the JSON file. Store it in an approved staff location. Download a new copy after edits.');
+ }catch(e){recoveryMessage(e.message,true);}
+}
+function exactKeys(value,keys){
+ return value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+}
+function readRecovery(text){
+ const invalid='Choose an unmodified EARZ recovery JSON file. A CSV is for review only.';
+ let pack;
+ try{pack=JSON.parse(text);}catch{throw Error(invalid);}
+ if(!exactKeys(pack,['format','account','year','created','entries'])||pack.format!==recoveryFormat||
+    typeof pack.created!=='string'||!Number.isFinite(Date.parse(pack.created))||new Date(pack.created).toISOString()!==pack.created||
+    !Array.isArray(pack.entries)||!pack.entries.length||pack.entries.length>state.assets.length)throw Error(invalid);
+ if(pack.account!==state.user)throw Error('Open this file with the City account that downloaded it.');
+ if(pack.year!==state.year){
+  if(!Number.isInteger(pack.year)||pack.year<2000||pack.year>2100)throw Error(invalid);
+  throw Error('This file is for FY '+pack.year+'. Keep a copy of any current draft before changing fiscal year.');
+ }
+ const assets=byKey(),next=new Map(),batch=uuid();
+ for(const [i,row] of pack.entries.entries()){
+  const bad='Check entry '+(i+1)+'. ';
+  if(!exactKeys(row,['kind','id','base','fields'])||typeof row.id!=='string'||!keys.includes(row.kind)||
+     !exactKeys(row.fields,scheduleFields)||!scheduleFields.every(k=>typeof row.fields[k]==='string'))throw Error(bad+invalid);
+  const key=C.assetKey(row.kind,row.id),asset=assets.get(key),base=state.plans.get(key);
+  if(!asset||asset.globalid!==row.id)throw Error(bad+'The asset is outside the loaded EARZ inventory.');
+  if(next.has(key))throw Error(bad+'Duplicate asset in recovery file.');
+  if(state.staged.has(key))throw Error(displayLabel(asset)+' is already in your draft. Open the file in a fresh planner tab to compare.');
+  if(savedStamp(base)!==row.base)throw Error('Saved plan changed for '+displayLabel(asset)+'. Compare with the current plan before re-planning.');
+  const attributes=C.makeRevision(asset,state.year,row.fields,base,batch);
+  if(scheduleFields.some(k=>attributes[k]!==row.fields[k]))throw Error(bad+invalid);
+  attributes.GlobalID='{'+uuid().toUpperCase()+'}';
+  next.set(key,{asset,baseline:base?{...base}:null,attributes,previous:base?C.validateForm(base,state.year):null});
+ }
+ return {next,created:pack.created};
+}
+let recoveryRequest=0;
+$('recoveryDownload').onclick=downloadRecovery;
+$('recoveryOpen').onclick=()=>{if(canRecover())$('recoveryFile').click();};
+$('reviewDialog').addEventListener('close',()=>{recoveryRequest++;$('recoveryFile').value='';recoveryMessage('');});
+$('recoveryFile').onchange=async()=>{
+ const file=$('recoveryFile').files[0];
+ $('recoveryFile').value='';
+ if(!file||!canRecover()||!$('reviewDialog').open)return;
+ const ticket=++recoveryRequest,plans=state.plans,user=state.user,year=state.year;
+ try{
+  if(!file.size||file.size>recoveryLimit)throw Error('Choose a nonempty EARZ recovery file up to 8 MB.');
+  recoveryMessage('Checking recovery file...');
+  let text;
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+  catch{throw Error('Unable to read this recovery file. Select the original JSON download.');}
+  if(ticket!==recoveryRequest||!$('reviewDialog').open)return;
+  if(!canRecover()||plans!==state.plans||user!==state.user||year!==state.year)throw Error('The planner changed. Open the file again.');
+  const {next,created}=readRecovery(text);
+  const count=next.size+(next.size===1?' entry':' entries');
+  if(!confirm('Add '+count+' from the FY '+year+' recovery file dated '+new Date(created).toLocaleString()+' to your local draft? Existing entries stay in place.')){
+   recoveryMessage('Recovery canceled. Your draft is unchanged.');return;
+  }
+  state.staged=new Map([...state.staged,...next]);
+  render();
+  $('draftList').scrollTop=0;
+  recoveryMessage('Restored '+count+'. Check the draft below. Nothing was saved online.');
+ }catch(e){
+  if(ticket===recoveryRequest)recoveryMessage(e.message+' No entries were imported.',true);
+ }
+};
 function exportDraft(){if(!dirty())return;const headings=['DraftOnly','AssetType','AssetGlobalID','AssetLabel','FiscalYear','Status','TargetMonth','Priority','Note','DeferralReason'];const data=[headings,...[...state.staged.values()].map(({asset,attributes:a})=>[state.unknownSave?'SAVE OUTCOME UNVERIFIED':'NOT SAVED',asset.kind,a.AssetGlobalID,a.AssetLabel,a.FiscalYear,a.Status,a.TargetMonth,a.Priority,a.Note,a.DeferralReason])];const u=URL.createObjectURL(new Blob(['\uFEFF'+C.csv(data)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='EARZ-FY'+state.year+'-UNSAVED-DRAFT.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);say('Exported a draft review copy. It is not saved to the inspection program.');}
 $('planForm').onsubmit=e=>{e.preventDefault();stage();};$('export').onclick=exportDraft;$('discard').onclick=()=>{if(confirm('Clear all entries from this draft?')){state.staged.clear();render();say('Draft cleared. Existing inspection records were not changed.');}};
 $('selectFiltered').onclick=()=>{if(state.busy)return;visible().forEach(a=>selectAsset(a));render();};$('clear').onclick=()=>{clearSel();render();};$('listMode').onclick=()=>{state.showAll=!state.showAll;state.page=0;render();};$('previous').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};for(const id of ['search','kind','filterStatus'])$(id).addEventListener(id==='search'?'input':'change',()=>{state.page=0;render();});
@@ -239,7 +342,7 @@ $('fy').onchange=async()=>{
  try{
   const year=C.fy($('fy').value);
   if(year===old)return;
-  if(dirty()&&!confirm('Changing fiscal year discards staged changes. Download your draft first. Continue?')){$('fy').value=old;return;}
+  if(dirty()&&!confirm('Changing fiscal year discards staged changes. Download a recovery file in Review draft first. Continue?')){$('fy').value=old;return;}
   render();state.year=year;
   if(state.user){
    if(!loadPlansFn)throw Error('Planning records are not connected yet');
@@ -295,7 +398,7 @@ async function fetchPlanSnapshot(assets=state.assets){
  return next;
 }
 async function loadPlans(){if(!state.user)return;state.plans=await fetchPlanSnapshot();}loadPlansFn=loadPlans;
-async function refresh(){if(state.busy)return;if(dirty()&&!state.unknownSave&&!confirm('Refresh discards staged changes. Continue?'))return;state.busy=true;render();say('Loading complete EARZ asset sets...');try{const next=[];for(const k of keys){await timeout(layers[k].load());if(!layers[k].fields.some(f=>f.name==='GlobalID'))throw Error(k+' has no stable identity');if(k==='mains'&&![2278,102740].includes(layers[k].spatialReference?.wkid)&&layers[k].spatialReference?.latestWkid!==2278)throw Error('Main length units are not verified');next.push(...C.normalize(k,await rows(layers[k],cfg.sourceScope,true),layers[k].objectIdField));}const nextPlans=state.user?await fetchPlanSnapshot(next):new Map();state.assets=next;state.plans=nextPlans;state.ready=true;state.staged.clear();clearSel();linkEnds();state.unknownSave=false;state.page=0;say('Loaded '+state.assets.length+' EARZ assets | '+new Date().toLocaleString()+'. Retrieval time is not inspection time.');}catch(e){say('Refresh failed: '+e.message+'. '+(state.ready?'Previous snapshot retained. Treat displayed results as stale.':'No complete asset list available.'),true);}finally{state.busy=false;render();}}
+async function refresh(){if(state.busy)return;if(state.unknownSave){say('The save outcome is unverified. Keep your draft and contact GIS.',true);return;}state.busy=true;render();say('Loading complete EARZ asset sets...');try{const next=[];for(const k of keys){await timeout(layers[k].load());if(!layers[k].fields.some(f=>f.name==='GlobalID'))throw Error(k+' has no stable identity');if(k==='mains'&&![2278,102740].includes(layers[k].spatialReference?.wkid)&&layers[k].spatialReference?.latestWkid!==2278)throw Error('Main length units are not verified');next.push(...C.normalize(k,await rows(layers[k],cfg.sourceScope,true),layers[k].objectIdField));}const nextPlans=state.user?await fetchPlanSnapshot(next):new Map();const retained=rebindDraft(next,nextPlans);state.assets=next;state.plans=nextPlans;state.ready=true;state.staged=retained;clearSel();linkEnds();state.unknownSave=false;state.page=0;say('Loaded '+state.assets.length+' EARZ assets | '+new Date().toLocaleString()+'. Retrieval time is not inspection time.'+(dirty()?' Your draft was retained.':''));}catch(e){say('Refresh failed: '+e.message+'. '+(state.ready?'Previous snapshot retained. Treat displayed results as stale.':'No complete asset list available.'),true);}finally{state.busy=false;render();}}
 async function fit(){try{const extents=await Promise.all(keys.map(k=>layers[k].queryExtent({where:cfg.sourceScope,outSpatialReference:{wkid:3857}})));const ext=extents[0].extent?.clone();if(!ext||extents.some(e=>!e.extent))throw Error('Extent unavailable');for(const e of extents.slice(1))ext.union(e.extent);await view.goTo(ext.expand(1.15));}catch(e){say('Map fit unavailable: '+e.message,true);}}
 function configured(){return !!(cfg.oauthAppId&&keys.every(k=>cfg.planTables[k])&&cfg.approvedServiceRoot);}
 function validateContract(data,k){
@@ -320,7 +423,7 @@ async function validateTable(k){
  if(data.error)throw Error(data.error.message);
  validateContract(data,k);
 }
-async function signIn(){if(!configured()){say('Staff sign-in requires the reviewed hosted service and OAuth configuration.',true);return;}if(!window.isSecureContext){say('Use the approved HTTPS staff editor to sign in.',true);return;}state.busy=true;render();try{IdentityManager.registerOAuthInfos([new OAuthInfo({appId:cfg.oauthAppId,portalUrl:cfg.portal,popup:false,flowType:'authorization-code'})]);await IdentityManager.getCredential(cfg.portal+'/sharing');const portal=new Portal({url:cfg.portal});await portal.load();if(!portal.user)throw Error('Named staff account not available');for(const k of keys){tables[k]=new FeatureLayer({url:cfg.planTables[k]});await validateTable(k);}state.user=portal.user.username;if(state.ready)await loadPlans();state.writeReady=false;$('account').textContent=portal.user.fullName||state.user;$('account').title='Signed in as '+state.user;$('signin').textContent='Sign out';$('signin').disabled=false;$('signin').onclick=()=>{if(dirty()&&!confirm('Signing out discards your unsaved draft. Continue?'))return;IdentityManager.destroyCredentials();try{sessionStorage.setItem('earzSignedOut','1');}catch(e){}const back=location.origin+location.pathname;location.href=cfg.portal+'/sharing/rest/oauth2/signout?client_id='+encodeURIComponent(cfg.oauthAppId)+'&redirect_uri='+encodeURIComponent(back);};$('mode').textContent='Online saving paused';$('setup').textContent='Saved plans are read-only here. Use Download draft CSV before closing or refreshing. Drafts do not update the City planning service.';say('Signed in. Loading saved plans and assets...');}catch(e){state.writeReady=false;state.user=null;state.plans.clear();say('Sign-in or service check failed: '+e.message,true);}finally{state.busy=false;render();}}
+async function signIn(){if(!configured()){say('Staff sign-in requires the reviewed hosted service and OAuth configuration.',true);return;}if(!window.isSecureContext){say('Use the approved HTTPS staff editor to sign in.',true);return;}state.busy=true;render();try{IdentityManager.registerOAuthInfos([new OAuthInfo({appId:cfg.oauthAppId,portalUrl:cfg.portal,popup:false,flowType:'authorization-code'})]);await IdentityManager.getCredential(cfg.portal+'/sharing');const portal=new Portal({url:cfg.portal});await portal.load();if(!portal.user)throw Error('Named staff account not available');for(const k of keys){tables[k]=new FeatureLayer({url:cfg.planTables[k]});await validateTable(k);}state.user=portal.user.username;if(state.ready)await loadPlans();state.writeReady=false;$('account').textContent=portal.user.fullName||state.user;$('account').title='Signed in as '+state.user;$('signin').textContent='Sign out';$('signin').disabled=false;$('signin').onclick=()=>{if(dirty()&&!confirm('Signing out discards your draft. Download a recovery file in Review draft first. Continue?'))return;IdentityManager.destroyCredentials();try{sessionStorage.setItem('earzSignedOut','1');}catch(e){}const back=location.origin+location.pathname;location.href=cfg.portal+'/sharing/rest/oauth2/signout?client_id='+encodeURIComponent(cfg.oauthAppId)+'&redirect_uri='+encodeURIComponent(back);};$('mode').textContent='Online saving paused';$('setup').textContent='Saved plans are read-only here. Download a recovery file before closing the tab or reloading the page. Drafts do not update the City planning service.';say('Signed in. Loading saved plans and assets...');}catch(e){state.writeReady=false;state.user=null;state.plans.clear();say('Sign-in or service check failed: '+e.message,true);}finally{state.busy=false;render();}}
 // This build has no online write path.
 async function selectIn(geometry,label){if(!view||!state.ready||state.busy)return;const version=selectionVersion;try{const allowed=new Set(visible().map(a=>a.key)),before=state.selected.size;let n=0;for(const k of keys){const ids=new Set(await timeout(layers[k].queryObjectIds({where:cfg.sourceScope,geometry,spatialRelationship:'intersects'})));if(version!==selectionVersion||state.busy)return;state.assets.filter(a=>a.kind===k&&ids.has(a.oid)&&allowed.has(a.key)).forEach(a=>{selectAsset(a);});}n=state.selected.size-before;state.showAll=false;render();say(label+': '+(n>0?'added '+n+' assets':'no new assets')+(withEnds()?' (end manholes included)':'')+'. Matching list filters only.');}catch(e){say('Area selection failed: '+e.message,true);}}
 $('selectExtent').onclick=()=>selectIn(view.extent,'Map area');$('signin').disabled=!configured();$('signin').onclick=signIn;$('refresh').onclick=refresh;$('fit').onclick=fit;
@@ -340,5 +443,5 @@ view.on('drag',e=>{const boxing=from||($('boxSelect').getAttribute('aria-pressed
 await refresh();await fit();}catch(e){say('Map startup failed: '+e.message+'. Existing dashboard remains available below.',true);}}
 if(cfg.requireAuthForRead){$('mode').textContent='Staff sign-in required';$('setup').textContent='Online saving is paused. Sign in with an authorized City ArcGIS account to load inspection-planning records. In a new browser session ArcGIS may first ask you to allow the planner to use your account; choose Allow.';const go=async()=>{await signIn();if(state.user&&!view)await startMap();};$('signin').onclick=go;$('signin').hidden=!configured();const oauthError=/[?#&]error=/.test(location.search+location.hash);let signedOut=false;try{signedOut=sessionStorage.getItem('earzSignedOut')==='1'&&!/[?&]code=/.test(location.search);if(/[?&]code=/.test(location.search))sessionStorage.removeItem('earzSignedOut');}catch(e){}
 $('signin').addEventListener('click',()=>{try{sessionStorage.removeItem('earzSignedOut');}catch(e){}});if(signedOut){say('You are signed out. Use Sign in to open the planning map.');}else if(configured()&&window.isSecureContext&&!oauthError){say('Signing in with your City ArcGIS account...');IdentityManager.registerOAuthInfos([new OAuthInfo({appId:cfg.oauthAppId,portalUrl:cfg.portal,popup:false,flowType:'authorization-code'})]);IdentityManager.checkSignInStatus(cfg.portal+'/sharing').then(go,go);}else say(configured()?'Sign in to open the planning map.'+(oauthError?' The last sign-in was cancelled or refused.':''):'Staff service configuration is not yet installed. No asset records have been queried.');}else startMap();
-window.EARZPlanner={prepareSchedule,exportContext:()=>view&&state.ready&&!state.busy?{view,layers,lvs,assets:state.assets,plans:state.plans,staged:state.staged,year:state.year,user:state.user,clearHighlight,planOverlay:planGL,restore:()=>render()}:null,snapshot:()=>({assets:state.assets.length,selected:state.selected.size,staged:[...state.staged.values()].map(d=>({kind:d.asset.kind,attributes:{...d.attributes},previous:d.previous?{...d.previous}:null})),year:state.year,ready:state.ready,writeReady:state.writeReady,busy:state.busy,unknownSave:state.unknownSave,lastSave:state.lastSave}),removeDraft:(kind,id)=>{if(state.busy||state.unknownSave)return;state.staged.delete(C.assetKey(kind,id));render();say('Removed that entry from the draft.');},refresh};
+window.EARZPlanner={prepareSchedule,exportContext:()=>view&&state.ready&&!state.busy?{view,layers,lvs,assets:state.assets,plans:state.plans,staged:state.staged,year:state.year,user:state.user,clearHighlight,planOverlay:planGL,restore:()=>render()}:null,snapshot:()=>({recoverable:canRecover(),assets:state.assets.length,selected:state.selected.size,staged:[...state.staged.values()].map(d=>({kind:d.asset.kind,attributes:{...d.attributes},previous:d.previous?{...d.previous}:null})),year:state.year,ready:state.ready,writeReady:state.writeReady,busy:state.busy,unknownSave:state.unknownSave,lastSave:state.lastSave}),removeDraft:(kind,id)=>{if(state.busy||state.unknownSave)return;state.staged.delete(C.assetKey(kind,id));render();say('Removed that entry from the draft.');},refresh};
 });})();

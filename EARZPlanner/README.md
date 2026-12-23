@@ -5,7 +5,7 @@
    - **Set schedule** opens the current draft first, then the latest saved plan. A new asset starts as Proposed with Routine priority and blank optional fields. Closing a form discards edits that were never added to the draft.
    - For groups, Keep existing preserves the values on each asset. Choose a month or Clear month. Notes can be kept, set or cleared. Deferred work requires a reason. Leaving Deferred clears its reason. If any row is invalid, the entire draft stays as it was.
    - Review draft shows the latest changes for each edited entry, with before and after values. Check the complete draft before download.
-4. Saving: online saving is paused. Sign in as usual, choose assets, set a schedule and use Review draft > Download draft CSV before closing or refreshing. Drafts are local working copies. Store downloads only in an approved staff location. Contact GIS if a plan history warning appears.
+4. Saving: online saving is paused. Sign in as usual, choose assets, set a schedule and use Review draft > Download recovery file before leaving. Refresh data retains compatible drafts. Closing or reloading the tab clears local work. Drafts are local working copies. Store downloads only in an approved staff location. Contact GIS if a plan history warning appears.
 4a. Saved plan (R8, 2026-12-04, Ernie's request):
    - **Summary line:** under the fiscal year, shows that year's saved totals; the tooltip gives the last saver and time.
    - **View saved plan:** opens a window over the map listing the current saved entries: status, month, priority, note, saved by and time, and revision. It has status chips, filters and search, "Show earlier revisions", Locate and a saved-plan CSV download. Select only replaces the selection with one current asset. Add explicitly keeps the existing selection. The bulk button selects only the current rows shown. Earlier revisions remain available for reference. Automatic end manholes apply to route building, never to these saved-plan actions.
@@ -14,10 +14,17 @@
    - **Download draft CSV** keeps an offline copy separate from the saved plan.
    - Display only: no schema or service change.
 5. Branding: official City logo.svg (SHA-256 c9d1d2dd...0253) and shared colours.
-6. Recovery: keep the read-only planner available while online saving is paused. Coordinate any rollback with the service owner. Earlier versions require different service settings.
+6. Draft recovery
+   - Download a recovery file after staging changes. Store the JSON file in an approved staff location. It includes account name, asset IDs and readable plan notes. Only staged entries are included. Browser reload, closing the tab, signing out or changing fiscal year can lose work since the last download. There is no automatic backup.
+   - Sign in with the same account, select the same fiscal year, and use Review draft > Open recovery file. Check the date and count, then confirm. Review the restored entries. The file is a local working copy. A CSV cannot be opened as a draft.
+   - Restore checks the loaded inventory, current saved revision and schedule fields. Changed or missing assets, duplicate keys, incompatible files and overlaps with your draft stop the entire import. Use a fresh tab for an overlapping draft. Keep the original file and consult GIS for conflicts.
+   - Refresh data keeps compatible entries. If refresh fails or a drafted asset conflicts, the prior view remains and may be stale. Download your work before comparing.
+   - Keep the read-only planner available while online saving is paused. Coordinate any rollback with the service owner. Earlier versions require different service settings.
 7. History: 2026-12-03 R2 usability/tour source (Codex) configured for the hosted service by Claude Code. 2026-12-04 R8 saved-plan window (Claude Code; headless tests SavedUI 22/22 and R5UI 24/24). 2026-12-08 R9: Locate centres assets beside the open saved-plan window; singular wording fix. 2026-12-08 R10: save message uses singular/plural correctly ("1 change"); the pre-sign-in Help note says ArcGIS may ask you to Allow the planner in a new browser session. The gis.local route /Utilities/Collection/EARZ/beta/ now forwards here (EARZ-IIS-POINTER-R4-20261208). 2026-12-09 R11: the Audience line names the sign-in app by reference instead of quoting its ID, after an external scanner flagged that line as a "Bearer Token" (reviewed: a public app ID, no secret; nothing rotated).
 
 December 22, 2026. Read-only planning and draft export during maintenance. Staff sign-in remains required.
 December 23, 2026. Saved-plan selection is independent of route defaults. Online saving remains paused.
 
 December 23, 2026. Schedule edits preserve fields per asset. Online saving remains paused.
+
+December 23, 2026. Added local draft recovery. Online saving remains paused.
