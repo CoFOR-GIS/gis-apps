@@ -2,6 +2,9 @@
 1. Purpose: annual EARZ sewer main/manhole inspection planning for City wastewater staff (WO-0038). It plans work; it does not certify inspections or compliance. "Export schedule map" (export.js) produces a print PDF (Letter/Tabloid, City title block, month legend with totals, schedule table pages) or a PNG of the planned work colored by target month; unsaved draft entries are marked DRAFT. jsPDF 2.5.1 (cdnjs) loads before the ArcGIS SDK. Map tools: Draw box or Shift-drag selects an area; "Add end manholes" also selects the EARZ manhole at each end of a picked main (Identifier upstream_downstream when the view exposes it, otherwise the nearest manhole within about 8 m of each end vertex; auto-added manholes stay while any selected main uses them). Basemaps: Light, Dark, OpenStreetMap and Aerial (the City's TxGIO 2024 WMTS item, referenced by item ID only; staff use).
 2. Audience: authorized City staff in the FORU group. The code is public; plan records are private and require City ArcGIS sign-in through the City's registered ArcGIS app (its public app ID is in config.js; this page is a registered sign-in return address).
 3. Data: reads existing wastewater views, recharge boundary and staff planning tables. The planner displays the latest saved revision per asset and fiscal year. Inspection evidence and video storage remain separate.
+   - **Set schedule** opens the current draft first, then the latest saved plan. A new asset starts as Proposed with Routine priority and blank optional fields. Closing a form discards edits that were never added to the draft.
+   - For groups, Keep existing preserves the values on each asset. Choose a month or Clear month. Notes can be kept, set or cleared. Deferred work requires a reason. Leaving Deferred clears its reason. If any row is invalid, the entire draft stays as it was.
+   - Review draft shows the latest changes for each edited entry, with before and after values. Check the complete draft before download.
 4. Saving: online saving is paused. Sign in as usual, choose assets, set a schedule and use Review draft > Download draft CSV before closing or refreshing. Drafts are local working copies. Store downloads only in an approved staff location. Contact GIS if a plan history warning appears.
 4a. Saved plan (R8, 2026-12-04, Ernie's request):
    - **Summary line:** under the fiscal year, shows that year's saved totals; the tooltip gives the last saver and time.
@@ -16,3 +19,5 @@
 
 December 22, 2026. Read-only planning and draft export during maintenance. Staff sign-in remains required.
 December 23, 2026. Saved-plan selection is independent of route defaults. Online saving remains paused.
+
+December 23, 2026. Schedule edits preserve fields per asset. Online saving remains paused.
