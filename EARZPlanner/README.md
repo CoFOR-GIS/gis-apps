@@ -9,6 +9,9 @@
 4a. Saved plan
    - **Summary line:** under the fiscal year, shows that year's saved totals; the tooltip gives the last saver and time.
    - **View saved plan:** switches the asset list to saved entries beside the map. On phones the list appears above the map. Each card shows the asset, status, month and priority. Details includes notes, deferral reason, author, time and revision. It has status chips, filters and search, "Show earlier revisions", Locate and a saved-plan CSV download. Edit selects one current asset and opens Set schedule. Select only replaces the selection with one current asset. Add explicitly keeps the existing selection. The bulk button selects only the current rows shown. Earlier revisions remain available for reference. Automatic end manholes apply to route building, never to these saved-plan actions.
+   - **Crew workload** Use Target month and Priority or the shortcuts. This month follows Central Time. No month means a plan without a target month. Past target means a month before the current one and any status except Completed. This is a planning aid only. Deferred can be combined with a month. Click an active shortcut again to clear it.
+   - Current matches count mains, known feet and manholes once per asset. Missing lengths are flagged. The status chips reflect other filters before the status choice. Full fiscal-year saved totals remain separate. Earlier revisions are read-only and excluded from current counts. The list shows up to 500 matches, current first. CSV includes all matches. Filters do not change the map or schedule map export.
+   - **Include local drafts** replaces a saved row with the local draft and adds draft-only assets. The workload CSV marks the source of each entry. This mode disables earlier revisions. Turn it off to return to saved-only results. Clear filters keeps this source choice. Use recovery JSON to reopen work.
    - **Navigation** Use Assets or Escape to return. Filters and search stay in place. Widen the list on larger screens. On phones Locate takes you to the map and Back to saved entries returns to the same card. Draft opens review and recovery.
    - **Plan colors on the map:** saved assets are colored by status; unsaved draft entries are dashed. Plan colors are hidden during exports.
    - **Fiscal year:** the chosen year is remembered across reloads in the same browser tab (sessionStorage).
@@ -31,3 +34,5 @@ December 23, 2026. Schedule edits preserve fields per asset. Online saving remai
 December 23, 2026. Added local draft recovery. Online saving remains paused.
 
 December 23, 2026. Saved plan cards share the asset sidebar. Online saving remains paused.
+
+December 23, 2026. Added desktop workload filters and totals. Online saving remains paused.

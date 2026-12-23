@@ -77,3 +77,35 @@
 }
 .plan-toggle{font-size:10px;display:flex;align-items:center;gap:4px}.plan-legend{display:flex;gap:8px;flex-wrap:wrap}.plan-legend span{display:flex;align-items:center;gap:4px}.plan-legend i{width:14px;height:4px;border-radius:2px;display:inline-block}.plan-legend i.dash{background:repeating-linear-gradient(90deg,#41506A 0 4px,transparent 4px 7px)}
 .draft-saved{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+/* Desktop workload summary. The map and saved inventory retain their own scopes. */
+.work-source,.work-caption,.work-stats{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.work-source{font-size:10px;color:var(--slate)}
+.work-source .toggle{display:flex;align-items:center;flex-direction:row;margin:0;gap:4px;width:auto}
+.work-source input{min-height:0;margin:0;accent-color:var(--green)}
+#workDrafts{background:#edf4ef;color:#205e4b;padding:1px 6px;border-radius:10px}
+#workRefresh.stale{color:#a32d13;font-weight:700}
+.work-picks{display:flex;gap:4px;flex-wrap:wrap}
+.saved-panel .work-picks button{flex:1 0 auto;min-height:30px;font-size:11px;padding:4px 6px}
+.work-picks button[aria-pressed=true]{background:#235f50;color:white;border-color:#235f50}
+.work-picks button[aria-pressed=true]:hover{background:#194c41}
+.work-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.work-fields label{font-size:11px;color:var(--slate);min-width:0;gap:3px}
+.work-fields select{min-height:34px;padding:5px 7px;width:100%}
+.work-metrics{background:#edf4ef;border-radius:6px;padding:7px 10px}
+.work-caption{font-size:11px;color:#205e4b;min-height:22px}
+.saved-panel #clearWork{min-height:22px;padding:0 3px;font-size:11px;text-decoration:underline}
+.work-stats{justify-content:start;gap:6px 14px;color:var(--slate);font-size:11px}
+.work-stats strong{font-size:15px;font-variant-numeric:tabular-nums;color:var(--navy)}
+.work-metrics p{font-size:11px;color:var(--slate);margin:4px 0 0}
+.card-meta .draft-tag{color:#804500;font-weight:700}
+.saved-card.local{background:#fffaf0}
+.saved-panel{gap:7px}
+.saved-scroll{padding-inline:3px 6px}
+@media(min-width:1150px){
+ .workspace.show-saved:not(.wide-saved){grid-template-columns:minmax(0,1fr) clamp(390px,31vw,510px)}
+ .workspace.show-saved.wide-saved{grid-template-columns:minmax(0,1fr) min(46%,625px)}
+ .saved-scroll{max-height:clamp(280px,calc(100dvh - 590px),690px)}
+ .saved-card{padding-block:9px}
+ .saved-card summary{padding-top:5px}
+}
