@@ -5,7 +5,7 @@
 4. Saving: online saving is paused. Sign in as usual, choose assets, set a schedule and use Review draft > Download draft CSV before closing or refreshing. Drafts are local working copies. Store downloads only in an approved staff location. Contact GIS if a plan history warning appears.
 4a. Saved plan (R8, 2026-12-04, Ernie's request):
    - **Summary line:** under the fiscal year, shows that year's saved totals; the tooltip gives the last saver and time.
-   - **View saved plan:** opens a window over the map listing the current saved entries: status, month, priority, note, saved by and time, and revision. It has status chips, filters and search, "Show earlier revisions", Locate, Select, "Select listed assets to re-plan" and a saved-plan CSV download.
+   - **View saved plan:** opens a window over the map listing the current saved entries: status, month, priority, note, saved by and time, and revision. It has status chips, filters and search, "Show earlier revisions", Locate and a saved-plan CSV download. Select only replaces the selection with one current asset. Add explicitly keeps the existing selection. The bulk button selects only the current rows shown. Earlier revisions remain available for reference. Automatic end manholes apply to route building, never to these saved-plan actions.
    - **Plan colors on the map:** saved assets are colored by status; unsaved draft entries are dashed. Plan colors are hidden during exports.
    - **Fiscal year:** the chosen year is remembered across reloads in the same browser tab (sessionStorage).
    - **Download draft CSV** keeps an offline copy separate from the saved plan.
@@ -15,3 +15,4 @@
 7. History: 2026-12-03 R2 usability/tour source (Codex) configured for the hosted service by Claude Code. 2026-12-04 R8 saved-plan window (Claude Code; headless tests SavedUI 22/22 and R5UI 24/24). 2026-12-08 R9: Locate centres assets beside the open saved-plan window; singular wording fix. 2026-12-08 R10: save message uses singular/plural correctly ("1 change"); the pre-sign-in Help note says ArcGIS may ask you to Allow the planner in a new browser session. The gis.local route /Utilities/Collection/EARZ/beta/ now forwards here (EARZ-IIS-POINTER-R4-20261208). 2026-12-09 R11: the Audience line names the sign-in app by reference instead of quoting its ID, after an external scanner flagged that line as a "Bearer Token" (reviewed: a public app ID, no secret; nothing rotated).
 
 December 22, 2026. Read-only planning and draft export during maintenance. Staff sign-in remains required.
+December 23, 2026. Saved-plan selection is independent of route defaults. Online saving remains paused.
