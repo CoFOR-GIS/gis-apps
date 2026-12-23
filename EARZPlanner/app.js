@@ -125,10 +125,112 @@ function clearHighlight(){highlight.forEach(h=>h.remove());highlight=[];}
 function updateSelection(){const aa=selectedAssets(),m=C.metrics(aa,state.plans);$('selection').textContent=aa.length?aa.length+(aa.length===1?' asset selected':' assets selected'):'No assets selected';$('selectionStats').textContent=aa.length?`${m.mains} mains | ${Math.round(m.feet).toLocaleString()} ft | ${m.manholes} manholes`:'Choose assets on the map or in the list.';const sm=$('selectionSummary');if(sm){sm.hidden=!aa.length;$('sumMains').textContent=m.mains.toLocaleString();$('sumFeet').textContent=Math.round(m.feet).toLocaleString();$('sumMiles').textContent='('+(m.feet/5280).toFixed(2)+' mi)';$('sumManholes').textContent=m.manholes.toLocaleString();$('sumMainsLbl').textContent=m.mains===1?'main':'mains';$('sumManholesLbl').textContent=m.manholes===1?'manhole':'manholes';$('sumNote').textContent=m.missingLength?m.missingLength+' selected main'+(m.missingLength>1?'s have':' has')+' no recorded length and '+(m.missingLength>1?'are':'is')+' not in the total.':'Length is from the GIS main geometry, in feet.';$('listMode').textContent=state.showAll?'Show selected only':'Show all assets';}clearHighlight();for(const k of keys)if(lvs[k]){const ids=aa.filter(a=>a.kind===k).map(a=>a.oid);if(ids.length)highlight.push(lvs[k].highlight(ids));}}
 function detail(a){state.detail=a;const d=$('detail');d.replaceChildren();node('strong',displayLabel(a),d);node('span','Stable asset ID: '+a.globalid,d);node('p','Legacy inspection status: '+a.legacyStatus+'. '+(a.kind==='mains'?'A complete last-inspection date is not exposed by this view.':'Recorded inspection year: '+(a.legacyYear||'Unknown')+'.'),d);const p=state.plans.get(a.key);if(p)node('p','Saved FY'+state.year+': '+p.Status+' | revision '+p.Revision+(p.TargetMonth?' | '+p.TargetMonth:''),d);}
 async function locate(a){detail(a);try{if(a.feature.geometry&&view)await view.goTo(a.kind==='manholes'?{target:a.feature.geometry,scale:1600}:a.feature.geometry);}catch(e){say('Map navigation unavailable: '+e.message,true);}}
-function form(){return C.validateForm({Status:$('planStatus').value,TargetMonth:$('targetMonth').value,Priority:$('priority').value,Note:$('note').value,DeferralReason:$('deferral').value},state.year);}
-function stage(){if(state.busy||state.unknownSave)return;try{if(!state.selected.size)throw Error('Select an asset first');const v=form(),changeSet=uuid();for(const a of selectedAssets()){const existing=state.staged.get(a.key),base=existing?existing.baseline:state.plans.get(a.key);const attributes=C.makeRevision(a,state.year,v,base,changeSet,Date.now());attributes.GlobalID='{'+uuid().toUpperCase()+'}';delete attributes.CreatedAt;state.staged.set(a.key,{asset:a,baseline:base?{...base}:null,attributes});}say('Added '+state.selected.size+(state.selected.size===1?' asset':' assets')+' to your draft. Review before '+(state.writeReady?'saving.':'downloading.'));render();document.dispatchEvent(new CustomEvent('earz:staged'));}catch(e){say(e.message,true);}}
+// Capture the exact rows the dialog describes. A staged row takes precedence.
+const scheduleFields=['Status','TargetMonth','Priority','Note','DeferralReason'];
+const blankPlan={Status:'Proposed',TargetMonth:'',Priority:'Routine',Note:'',DeferralReason:''};
+let editing=null;
+function editRow(asset){
+ const draft=state.staged.get(asset.key),saved=state.plans.get(asset.key);
+ return {asset,draft,saved,current:draft?.attributes||saved};
+}
+function showScheduleInputs(){
+ if(!editing)return;
+ const {bulk,rows}=editing,status=$('planStatus').value;
+ const deferred=status==='Deferred'||(!status&&rows.some(r=>r.current?.Status==='Deferred'));
+ $('reasonActionLabel').hidden=!bulk||!deferred;
+ $('deferralLabel').hidden=!deferred||(bulk&&$('reasonAction').value!=='set');
+ $('deferral').disabled=$('deferralLabel').hidden;
+ $('noteLabel').hidden=bulk&&$('noteAction').value!=='set';
+ $('note').disabled=$('noteLabel').hidden;
+ $('deferralHint').hidden=!rows.some(r=>r.current?.Status==='Deferred')||!status||status==='Deferred';
+}
+function prepareSchedule(){
+ if(!state.ready||state.busy||state.unknownSave||!state.selected.size)return false;
+ const rows=selectedAssets().map(editRow),bulk=rows.length>1;
+ if(rows.length!==state.selected.size)return false;
+ selectionVersion++;
+ editing={rows,bulk,year:state.year};
+ $('planForm').reset();
+ const row=rows[0],v=row.current||blankPlan;
+ const fresh=rows.filter(r=>!r.current).length;
+ $('scheduleContext').textContent=bulk?
+  'Keep existing preserves the value on each asset.'+(fresh?' '+fresh+' new '+(fresh===1?'asset starts':'assets start')+' as Proposed, Routine, with no month or note.':''):
+  displayLabel(row.asset)+' · '+(row.draft?'From your draft':row.saved?'From the saved plan':'New plan');
+ for(const id of ['planStatus','priority']){
+  const keep=$(id).options[0];
+  keep.hidden=keep.disabled=!bulk;
+ }
+ $('planStatus').value=bulk?'':v.Status;
+ $('priority').value=bulk?'':v.Priority||'Routine';
+ $('monthLabel').hidden=bulk;
+ $('targetMonth').disabled=bulk;
+ $('targetMonth').value=bulk?'':v.TargetMonth||'';
+ $('monthActionLabel').hidden=!bulk;
+ const month=$('monthAction');
+ month.replaceChildren(new Option('Keep existing',''),new Option('Clear month','clear'));
+ for(let i=0;i<12;i++){
+  const date=new Date(state.year-1,9+i,1);
+  const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+  month.add(new Option(date.toLocaleDateString('en-US',{month:'long',year:'numeric'}),key));
+ }
+ month.value='';
+ $('noteActionLabel').hidden=!bulk;
+ $('noteAction').value=$('reasonAction').value='keep';
+ $('note').value=bulk?'':v.Note||'';
+ $('deferral').value=bulk?'':v.DeferralReason||'';
+ $('scheduleOptions').open=bulk||!!row.current;
+ $('stage').textContent=bulk?'Apply to draft':row.draft?'Update draft':'Add to draft';
+ showScheduleInputs();
+ return true;
+}
+for(const id of ['planStatus','noteAction','reasonAction'])$(id).onchange=showScheduleInputs;
+$('scheduleDialog').addEventListener('close',()=>{if(!$('scheduleDialog').open)editing=null;});
+function valuesFor(row,bulk){
+ const old=row.current||blankPlan;
+ const Status=$('planStatus').value||old.Status;
+ const Priority=$('priority').value||old.Priority;
+ const month=$('monthAction').value;
+ const TargetMonth=bulk?(month==='clear'?'':month||old.TargetMonth):$('targetMonth').value;
+ let Note=$('note').value;
+ if(bulk){
+  const action=$('noteAction').value;
+  if(action==='keep')Note=old.Note;
+  if(action==='clear')Note='';
+  if(action==='set'&&!Note.trim())throw Error('Enter a plan note or choose Clear note.');
+ }
+ const DeferralReason=Status!=='Deferred'?'':bulk&&$('reasonAction').value==='keep'?old.DeferralReason:$('deferral').value;
+ if(Status==='Deferred'&&!String(DeferralReason||'').trim())throw Error('Give a deferral reason for '+displayLabel(row.asset)+'.'+(bulk?' Choose Set reason for deferred assets.':''));
+ return C.validateForm({Status,Priority,TargetMonth,Note,DeferralReason},state.year);
+}
+function stage(){
+ if(state.busy||state.unknownSave||!state.ready)return;
+ try{
+  if(!editing||editing.year!==state.year||editing.rows.length!==state.selected.size||
+   editing.rows.some(({asset,saved,draft})=>!state.selected.has(asset.key)||state.plans.get(asset.key)!==saved||state.staged.get(asset.key)!==draft))
+   throw Error('The selection or plan changed. Close this window and reopen Set schedule.');
+  const changeSet=uuid(),pending=[];
+  for(const row of editing.rows){
+   const {asset,draft,saved,current}=row;
+   const v=valuesFor(row,editing.bulk);
+   if(current){
+    const prior=C.validateForm(current,state.year);
+    if(scheduleFields.every(k=>v[k]===prior[k]))continue;
+   }
+   const base=draft?draft.baseline:saved;
+   const attributes=C.makeRevision(asset,state.year,v,base,changeSet);
+   attributes.GlobalID='{'+uuid().toUpperCase()+'}';
+   pending.push({asset,baseline:base?{...base}:null,attributes,previous:current?C.validateForm(current,state.year):null});
+  }
+  if(!pending.length)throw Error('No changes to add. Change a field or cancel to keep your current plan.');
+  // Validate the whole batch before changing the draft.
+  for(const entry of pending)state.staged.set(entry.asset.key,entry);
+  say('Added '+pending.length+(pending.length===1?' asset':' assets')+' to your draft. Review before '+(state.writeReady?'saving.':'downloading.'));
+  render();
+  document.dispatchEvent(new CustomEvent('earz:staged'));
+ }catch(e){say(e.message,true);}
+}
 function exportDraft(){if(!dirty())return;const headings=['DraftOnly','AssetType','AssetGlobalID','AssetLabel','FiscalYear','Status','TargetMonth','Priority','Note','DeferralReason'];const data=[headings,...[...state.staged.values()].map(({asset,attributes:a})=>[state.unknownSave?'SAVE OUTCOME UNVERIFIED':'NOT SAVED',asset.kind,a.AssetGlobalID,a.AssetLabel,a.FiscalYear,a.Status,a.TargetMonth,a.Priority,a.Note,a.DeferralReason])];const u=URL.createObjectURL(new Blob(['\uFEFF'+C.csv(data)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='EARZ-FY'+state.year+'-UNSAVED-DRAFT.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);say('Exported a draft review copy. It is not saved to the inspection program.');}
-$('planForm').onsubmit=e=>{e.preventDefault();stage();};$('planStatus').onchange=()=>{$('deferralLabel').hidden=$('planStatus').value!=='Deferred';};$('export').onclick=exportDraft;$('discard').onclick=()=>{if(confirm('Clear all entries from this draft?')){state.staged.clear();render();say('Draft cleared. Existing inspection records were not changed.');}};
+$('planForm').onsubmit=e=>{e.preventDefault();stage();};$('export').onclick=exportDraft;$('discard').onclick=()=>{if(confirm('Clear all entries from this draft?')){state.staged.clear();render();say('Draft cleared. Existing inspection records were not changed.');}};
 $('selectFiltered').onclick=()=>{if(state.busy)return;visible().forEach(a=>selectAsset(a));render();};$('clear').onclick=()=>{clearSel();render();};$('listMode').onclick=()=>{state.showAll=!state.showAll;state.page=0;render();};$('previous').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};for(const id of ['search','kind','filterStatus'])$(id).addEventListener(id==='search'?'input':'change',()=>{state.page=0;render();});
 $('fy').onchange=async()=>{
  const old=state.year,oldPlans=state.plans;
@@ -238,5 +340,5 @@ view.on('drag',e=>{const boxing=from||($('boxSelect').getAttribute('aria-pressed
 await refresh();await fit();}catch(e){say('Map startup failed: '+e.message+'. Existing dashboard remains available below.',true);}}
 if(cfg.requireAuthForRead){$('mode').textContent='Staff sign-in required';$('setup').textContent='Online saving is paused. Sign in with an authorized City ArcGIS account to load inspection-planning records. In a new browser session ArcGIS may first ask you to allow the planner to use your account; choose Allow.';const go=async()=>{await signIn();if(state.user&&!view)await startMap();};$('signin').onclick=go;$('signin').hidden=!configured();const oauthError=/[?#&]error=/.test(location.search+location.hash);let signedOut=false;try{signedOut=sessionStorage.getItem('earzSignedOut')==='1'&&!/[?&]code=/.test(location.search);if(/[?&]code=/.test(location.search))sessionStorage.removeItem('earzSignedOut');}catch(e){}
 $('signin').addEventListener('click',()=>{try{sessionStorage.removeItem('earzSignedOut');}catch(e){}});if(signedOut){say('You are signed out. Use Sign in to open the planning map.');}else if(configured()&&window.isSecureContext&&!oauthError){say('Signing in with your City ArcGIS account...');IdentityManager.registerOAuthInfos([new OAuthInfo({appId:cfg.oauthAppId,portalUrl:cfg.portal,popup:false,flowType:'authorization-code'})]);IdentityManager.checkSignInStatus(cfg.portal+'/sharing').then(go,go);}else say(configured()?'Sign in to open the planning map.'+(oauthError?' The last sign-in was cancelled or refused.':''):'Staff service configuration is not yet installed. No asset records have been queried.');}else startMap();
-window.EARZPlanner={exportContext:()=>view&&state.ready&&!state.busy?{view,layers,lvs,assets:state.assets,plans:state.plans,staged:state.staged,year:state.year,user:state.user,clearHighlight,planOverlay:planGL,restore:()=>render()}:null,snapshot:()=>({assets:state.assets.length,selected:state.selected.size,staged:[...state.staged.values()].map(d=>({kind:d.asset.kind,attributes:{...d.attributes}})),year:state.year,ready:state.ready,writeReady:state.writeReady,busy:state.busy,unknownSave:state.unknownSave,lastSave:state.lastSave}),removeDraft:(kind,id)=>{if(state.busy||state.unknownSave)return;state.staged.delete(C.assetKey(kind,id));render();say('Removed that entry from the draft.');},refresh};
+window.EARZPlanner={prepareSchedule,exportContext:()=>view&&state.ready&&!state.busy?{view,layers,lvs,assets:state.assets,plans:state.plans,staged:state.staged,year:state.year,user:state.user,clearHighlight,planOverlay:planGL,restore:()=>render()}:null,snapshot:()=>({assets:state.assets.length,selected:state.selected.size,staged:[...state.staged.values()].map(d=>({kind:d.asset.kind,attributes:{...d.attributes},previous:d.previous?{...d.previous}:null})),year:state.year,ready:state.ready,writeReady:state.writeReady,busy:state.busy,unknownSave:state.unknownSave,lastSave:state.lastSave}),removeDraft:(kind,id)=>{if(state.busy||state.unknownSave)return;state.staged.delete(C.assetKey(kind,id));render();say('Removed that entry from the draft.');},refresh};
 });})();
