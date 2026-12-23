@@ -6,9 +6,10 @@
    - For groups, Keep existing preserves the values on each asset. Choose a month or Clear month. Notes can be kept, set or cleared. Deferred work requires a reason. Leaving Deferred clears its reason. If any row is invalid, the entire draft stays as it was.
    - Review draft shows the latest changes for each edited entry, with before and after values. Check the complete draft before download.
 4. Saving: online saving is paused. Sign in as usual, choose assets, set a schedule and use Review draft > Download recovery file before leaving. Refresh data retains compatible drafts. Closing or reloading the tab clears local work. Drafts are local working copies. Store downloads only in an approved staff location. Contact GIS if a plan history warning appears.
-4a. Saved plan (R8, 2026-12-04, Ernie's request):
+4a. Saved plan
    - **Summary line:** under the fiscal year, shows that year's saved totals; the tooltip gives the last saver and time.
-   - **View saved plan:** opens a window over the map listing the current saved entries: status, month, priority, note, saved by and time, and revision. It has status chips, filters and search, "Show earlier revisions", Locate and a saved-plan CSV download. Select only replaces the selection with one current asset. Add explicitly keeps the existing selection. The bulk button selects only the current rows shown. Earlier revisions remain available for reference. Automatic end manholes apply to route building, never to these saved-plan actions.
+   - **View saved plan:** switches the asset list to saved entries beside the map. On phones the list appears above the map. Each card shows the asset, status, month and priority. Details includes notes, deferral reason, author, time and revision. It has status chips, filters and search, "Show earlier revisions", Locate and a saved-plan CSV download. Edit selects one current asset and opens Set schedule. Select only replaces the selection with one current asset. Add explicitly keeps the existing selection. The bulk button selects only the current rows shown. Earlier revisions remain available for reference. Automatic end manholes apply to route building, never to these saved-plan actions.
+   - **Navigation** Use Assets or Escape to return. Filters and search stay in place. Widen the list on larger screens. On phones Locate takes you to the map and Back to saved entries returns to the same card. Draft opens review and recovery.
    - **Plan colors on the map:** saved assets are colored by status; unsaved draft entries are dashed. Plan colors are hidden during exports.
    - **Fiscal year:** the chosen year is remembered across reloads in the same browser tab (sessionStorage).
    - **Download draft CSV** keeps an offline copy separate from the saved plan.
@@ -28,3 +29,5 @@ December 23, 2026. Saved-plan selection is independent of route defaults. Online
 December 23, 2026. Schedule edits preserve fields per asset. Online saving remains paused.
 
 December 23, 2026. Added local draft recovery. Online saving remains paused.
+
+December 23, 2026. Saved plan cards share the asset sidebar. Online saving remains paused.

@@ -32,7 +32,7 @@ let selectionVersion=0;
 function clearSel(){selectionVersion++;state.selected.clear();autoBy.clear();}
 
 // Saved plans have an explicit membership. Route-building defaults do not apply here.
-function chooseSaved(entries,append=false){
+function chooseSaved(entries,append=false,edit=false){
  if(state.busy||!state.ready||!entries.length)return;
  const wanted=new Set();
  for(const {a,p,latest} of entries){
@@ -54,10 +54,11 @@ function chooseSaved(entries,append=false){
  render();
  const total=state.selected.size;
  say(total+(total===1?' asset selected.':' assets selected.')+' No end manholes added automatically. Choose Set schedule to plan the selection.');
+ if(edit){$('planLaunch').click();return;}
  if(!append){
   closeSaved();
   $('planLaunch').focus();
- }else $('savedHeading').focus({preventScroll:true});
+ }
 }
 
 function visible(){return state.assets.filter(a=>C.matches(a,{kind:$('kind').value,status:$('filterStatus').value,search:$('search').value.trim()},state.plans.get(a.key)));}
@@ -78,25 +79,66 @@ function renderSaved(){const sumText=$('savedSummaryText'),open=$('savedOpen');i
  if(!connected){sumText.textContent=state.user?'Saved plans have not loaded.':'Saved plans appear after staff sign-in.';open.hidden=true;}else{open.hidden=false;const latest=savedEntries(false),m=C.metrics(latest.map(e=>e.a),state.plans),lr=lastSaved();
   const len=m.feet<528?Math.round(m.feet).toLocaleString()+' ft':(m.feet/5280).toFixed(1)+' mi';sumText.textContent=latest.length?`Saved FY ${state.year}: ${m.mains} ${m.mains===1?'main':'mains'} (${len}) | ${m.manholes} ${m.manholes===1?'manhole':'manholes'}`:`No saved plan for FY ${state.year} yet`;
   sumText.title=latest.length&&lr?`Last saved ${when(lr.CreationDate)}${lr.Creator?' by '+lr.Creator:''}`:sumText.textContent;}
- const panel=$('savedPanel');if(panel.hidden)return;$('savedTitle').textContent='Saved plan | FY '+state.year;const hist=$('savedHistory').checked,all=savedEntries(false),list=savedFilter(savedEntries(hist));
- const counts={};for(const e of all)counts[e.p.Status]=(counts[e.p.Status]||0)+1;const chips=$('savedChips');chips.replaceChildren();for(const s of C.statuses){const b=node('button',null,chips,'chip'+($('savedStatus').value===s?' on':''));b.type='button';const i=node('i',null,b);i.style.background=STATUS_COLOR[s];node('span',s+' '+(counts[s]||0),b);b.setAttribute('aria-pressed',String($('savedStatus').value===s));b.onclick=()=>{$('savedStatus').value=$('savedStatus').value===s?'':s;renderSaved();};}
+ $('railSaved').disabled=!connected||state.busy;const panel=$('savedPanel');if(panel.hidden)return;$('savedTitle').textContent='Saved plan | FY '+state.year;const hist=$('savedHistory').checked,all=savedEntries(false),list=savedFilter(savedEntries(hist));
+ const counts={};for(const e of all)counts[e.p.Status]=(counts[e.p.Status]||0)+1;const chips=$('savedChips');chips.replaceChildren();for(const s of C.statuses){const b=node('button',null,chips,'chip'+($('savedStatus').value===s?' on':''));b.type='button';const i=node('i',null,b);i.style.background=STATUS_COLOR[s];node('span',s+' '+(counts[s]||0),b);b.setAttribute('aria-pressed',String($('savedStatus').value===s));b.onclick=()=>{$('savedStatus').value=$('savedStatus').value===s?'':s;filterSaved();$('savedChips').children[C.statuses.indexOf(s)].focus({preventScroll:true});};}
  const lr=lastSaved(),m=C.metrics(all.map(e=>e.a),state.plans);$('savedMeta').textContent=all.length?`${all.length} saved ${all.length===1?'entry':'entries'}: ${m.mains} ${m.mains===1?'main':'mains'}, ${Math.round(m.feet).toLocaleString()} ft (${(m.feet/5280).toFixed(2)} mi), ${m.manholes} ${m.manholes===1?'manhole':'manholes'}.`+(lr?` Last saved ${when(lr.CreationDate)}${lr.Creator?' by '+lr.Creator:''}.`:''):`No saved entries for FY ${state.year}. Use Review draft to download your work.`;
- const body=$('savedRows');body.replaceChildren();const displayed=list.slice(0,500);for(const e of displayed){const tr=node('tr',null,body,e.latest?'':'older'),a=e.a,p=e.p;const t=node('td',null,tr);node('strong',displayLabel(a),t);node('small',a.kind==='mains'?(a.feet===null?'length not recorded':Math.round(a.feet).toLocaleString()+' ft'):'manhole',t);
-  const st=node('td',null,tr);const pill=node('span',p.Status,st,'pill');pill.style.borderColor=STATUS_COLOR[p.Status]||'#41506A';pill.style.color=STATUS_COLOR[p.Status]||'#41506A';if(!e.latest)node('small','replaced',st);
-  node('td',p.TargetMonth||'-',tr);node('td',p.Priority||'Routine',tr);node('td',[p.Note,p.DeferralReason].filter(Boolean).join(' | ')||'-',tr,'note');const by=node('td',null,tr);node('span',p.Creator||'-',by);node('small',when(p.CreationDate),by);node('td',String(p.Revision),tr);
-  const act=node('td',null,tr,'actions');const lb=node('button','Locate',act,'inspect');lb.type='button';lb.setAttribute('aria-label','Locate '+displayLabel(a)+' on map');lb.onclick=()=>locate(a);if(!e.latest)continue;
-  const only=node('button','Select only',act,'inspect');
-  only.type='button';
-  only.disabled=state.busy;
-  only.setAttribute('aria-label','Select only '+displayLabel(a));
-  only.onclick=()=>chooseSaved([e]);
-  if(state.selected.size&&!state.selected.has(a.key)){
-   const add=node('button','Add',act,'inspect');
-   add.type='button';
-   add.disabled=state.busy;
-   add.setAttribute('aria-label','Add '+displayLabel(a)+' to the current selection');
-   add.onclick=()=>chooseSaved([e],true);
+ const body=$('savedRows'),scroll=$('savedScroll');
+ const expanded=new Set([...body.querySelectorAll('details[open]')].map(d=>d.closest('li').dataset.key));
+ const top=scroll.scrollTop;
+ const focused=document.activeElement;
+ const focusKey=body.contains(focused)?focused.closest('li')?.dataset.key:null;
+ const action=focused.dataset?.action;
+ const activeFilters=[$('savedKind').value,$('savedStatus').value,hist].filter(Boolean).length;
+ $('savedFilters').textContent='Filters'+(activeFilters?' ('+activeFilters+')':'');
+ body.replaceChildren();
+ const displayed=list.slice(0,500);
+ for(const e of displayed){
+  const {a,p,latest}=e,label=displayLabel(a);
+  const card=node('li',null,body,latest?'saved-card':'saved-card older');
+  card.dataset.key=p.RevisionKey;
+  const heading=node('div',null,card,'card-head');
+  node('strong',label,heading);
+  const pill=node('span',p.Status,heading,'plan-status');
+  pill.style.setProperty('--status',STATUS_COLOR[p.Status]||'#41506A');
+  const meta=node('div',null,card,'card-meta');
+  node('span',p.TargetMonth||'No month',meta);
+  node('span',a.kind==='mains'?(a.feet===null?'Length unknown':Math.round(a.feet).toLocaleString()+' ft'):'Manhole',meta);
+  node('span',p.Priority||'Routine',meta,p.Priority==='High'?'high':'');
+  if(!latest)node('span','Earlier revision '+p.Revision,meta,'earlier');
+  else if(state.selected.has(a.key))node('span','Selected',meta,'picked');
+  const controls=node('div',null,card,'card-actions');
+  function button(text,description,handler){
+   const b=node('button',text,controls);
+   b.type='button';b.dataset.action=text;b.setAttribute('aria-label',description);
+   b.disabled=state.busy;b.onclick=handler;return b;
   }
+  button('Locate','Locate '+label+' on map',()=>{
+   lastLocated=p.RevisionKey;
+   locate(a);
+   if(matchMedia('(max-width:740px)').matches){
+    $('backToSaved').focus({preventScroll:true});
+    $('backToSaved').scrollIntoView({block:'start'});
+   }else $('map').scrollIntoView({block:'nearest'});
+  });
+  if(latest){
+   button('Select only','Select only '+label,()=>chooseSaved([e]));
+   if(state.selected.size&&!state.selected.has(a.key))
+    button('Add','Add '+label+' to the current selection',()=>chooseSaved([e],true));
+   button('Edit','Edit schedule for '+label,()=>chooseSaved([e],false,true)).className='edit-plan';
+  }
+  const more=node('details',null,card);
+  more.open=expanded.has(p.RevisionKey);
+  const summary=node('summary','Details',more);
+  summary.dataset.action='Details';summary.setAttribute('aria-label','Details for '+label+', revision '+p.Revision);
+  node('p','Note: '+(p.Note||'None'),more);
+  if(p.DeferralReason)node('p','Deferral reason: '+p.DeferralReason,more);
+  node('p','Revision '+p.Revision+' | '+(p.Creator||'Unknown author')+' | '+(when(p.CreationDate)||'Time unavailable'),more);
+ }
+ scroll.scrollTop=top;
+ if(focusKey){
+  const active=[...body.children].find(li=>li.dataset.key===focusKey);
+  const target=active&&[...active.querySelectorAll('[data-action]')].find(b=>b.dataset.action===action);
+  (target||active?.querySelector('.edit-plan')||$('savedTitle')).focus({preventScroll:true});
  }
  $('savedEmpty').hidden=list.length>0;$('savedEmpty').textContent=all.length?'No saved entries match these filters.':'No saved entries for this fiscal year.';const current=displayed.filter(e=>e.latest);
  $('savedCount').textContent=displayed.length+(list.length>displayed.length?' of '+list.length:'')+' shown | '+state.selected.size+' selected';
@@ -106,16 +148,58 @@ function renderSaved(){const sumText=$('savedSummaryText'),open=$('savedOpen');i
  bulk.textContent=current.length?'Select '+current.length+' current '+(current.length===1?'asset':'assets'):'No current assets';
  bulk.onclick=()=>chooseSaved(current);
 }
-let savedReturn=null;
-// R9: while the window covers the left of the map, view.padding makes Locate/goTo centre assets in the uncovered part.
-function padView(left){if(view)view.padding={...(view.padding||{}),left};}
-function placeSaved(){const p=$('savedPanel'),m=$('map');if(p.hidden||!m)return;if(innerWidth<900){p.style.top='';p.style.maxHeight='';padView(0);return;}p.style.top=(m.offsetTop+8)+'px';p.style.maxHeight=Math.max(240,m.offsetHeight-16)+'px';padView(Math.min(p.offsetLeft+p.offsetWidth,m.offsetWidth-200));}
-addEventListener('resize',()=>requestAnimationFrame(placeSaved));
-function openSaved(trigger){const p=$('savedPanel');if(!p.hidden){$('savedHeading').focus();return;}if(!$('exportPanel').hidden)$('exportClose').click();savedReturn=trigger||document.activeElement;p.hidden=false;$('savedOpen').setAttribute('aria-expanded','true');renderSaved();placeSaved();$('savedHeading').focus({preventScroll:true});if(innerWidth>=900){const r=$('map').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$('map').scrollIntoView({block:'nearest'});}}
-function closeSaved(){const p=$('savedPanel');if(p.hidden)return;p.hidden=true;padView(0);$('savedOpen').setAttribute('aria-expanded','false');if(savedReturn?.isConnected&&!savedReturn.disabled)savedReturn.focus({preventScroll:true});}
+let savedReturn=null,lastLocated=null;
+function changeView(saved){
+ $('savedPanel').hidden=!saved;
+ $('assetPanel').hidden=saved;
+ $('workspace').classList.toggle('show-saved',saved);
+ $('savedOpen').setAttribute('aria-expanded',String(saved));
+ $('railSaved').setAttribute('aria-pressed',String(saved));
+ $('savedClose').setAttribute('aria-pressed',String(!saved));
+}
+function openSaved(trigger){
+ if(!state.ready||!state.plans.rows)return;
+ if(!$('exportPanel').hidden)$('exportClose').click();
+ savedReturn=trigger||document.activeElement;
+ changeView(true);
+ renderSaved();
+ $('savedTitle').focus({preventScroll:true});
+ $('plannerRail').scrollIntoView({block:innerWidth<=740?'start':'nearest'});
+}
+function closeSaved(){
+ if($('savedPanel').hidden)return;
+ changeView(false);
+ if(savedReturn?.isConnected&&!savedReturn.disabled)savedReturn.focus({preventScroll:true});
+}
+$('railSaved').onclick=e=>openSaved(e.currentTarget);
+$('backToSaved').onclick=()=>{
+ const card=[...$('savedRows').children].find(li=>li.dataset.key===lastLocated);
+ const target=card?.querySelector('button')||$('savedTitle');
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center'});
+};
+$('savedWidth').onclick=e=>{
+ const wide=$('workspace').classList.toggle('wide-saved');
+ e.currentTarget.textContent=wide?'Narrow':'Widen';
+ e.currentTarget.setAttribute('aria-pressed',String(wide));
+};
+$('savedFilters').onclick=e=>{
+ $('savedTools').hidden=!$('savedTools').hidden;
+ e.currentTarget.setAttribute('aria-expanded',String(!$('savedTools').hidden));
+};
+function filterSaved(){
+ $('savedScroll').scrollTop=0;
+ renderSaved();
+}
+$('savedReset').onclick=()=>{
+ for(const id of ['savedKind','savedStatus','savedSearch'])$(id).value='';
+ $('savedHistory').checked=false;
+ filterSaved();
+ $('savedSearch').focus();
+};
 function savedCsv(){const hist=$('savedHistory').checked,list=savedFilter(savedEntries(hist));const data=[['FiscalYear','AssetType','Asset','AssetGlobalID','LengthFt','Status','TargetMonth','Priority','Note','DeferralReason','Revision','CurrentRevision','SavedBy','SavedAt'],...list.map(({a,p,latest})=>[state.year,a.kind,displayLabel(a),p.AssetGlobalID,a.kind==='mains'&&a.feet!==null?Math.round(a.feet):'',p.Status,p.TargetMonth,p.Priority,p.Note,p.DeferralReason,p.Revision,latest?'yes':'no',p.Creator||'',typeof p.CreationDate==='number'?new Date(p.CreationDate).toISOString():''])];const u=URL.createObjectURL(new Blob(['﻿'+C.csv(data)],{type:'text/csv;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download='EARZ-FY'+state.year+'-SAVED-PLAN'+(hist?'-HISTORY':'')+'.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),10000);say('Downloaded the saved plan for FY '+state.year+' ('+list.length+' rows).');}
-$('savedOpen').onclick=e=>openSaved(e.currentTarget);$('savedClose').onclick=closeSaved;$('savedCsv').onclick=savedCsv;
-for(const id of ['savedKind','savedStatus','savedHistory'])$(id).addEventListener('change',renderSaved);$('savedSearch').addEventListener('input',renderSaved);
+$('savedOpen').onclick=e=>openSaved(e.currentTarget);$('savedClose').onclick=()=>{closeSaved();$('savedClose').focus();};$('savedCsv').onclick=savedCsv;
+for(const id of ['savedKind','savedStatus','savedHistory'])$(id).addEventListener('change',filterSaved);$('savedSearch').addEventListener('input',filterSaved);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('savedPanel').hidden&&!document.querySelector('dialog[open]')&&$('boxSelect').getAttribute('aria-pressed')!=='true')closeSaved();});
 let planGL=null,PlanGraphic=null,planSig='';
 function drawPlanColors(){if(!planGL||!PlanGraphic)return;const on=$('planColors').checked;planGL.visible=on;$('planLegend').hidden=!on;if(!on)return;const assets=byKey(),items=[];for(const [k,p] of state.plans)if(!state.staged.has(k))items.push([k,p.Status,false]);for(const [k,d] of state.staged)items.push([k,d.attributes.Status,true]);const sig=state.year+'|'+items.map(x=>x.join(':')).join(',');if(sig===planSig)return;planSig=sig;planGL.removeAll();
