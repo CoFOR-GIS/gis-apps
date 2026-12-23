@@ -109,3 +109,13 @@
  .saved-card{padding-block:9px}
  .saved-card summary{padding-top:5px}
 }
+
+/* Keep the desktop map visible beside the export options. */
+#exportPanel{position:static;width:auto;min-width:0;max-height:none;margin:0;box-shadow:none}
+#exportPanel:not([hidden]) + .planner-rail{display:none}
+#exportPanel [hidden]{display:none}
+#exportPanel .filter-note{margin:0;line-height:1.45}
+#exSummary{padding:8px;background:#fff;border-left:3px solid #205e4b;color:#192737;font-weight:700}
+.export-actions{display:flex;gap:8px;flex-wrap:wrap}
+.export-actions button{flex:1 1 auto}
+@media(max-width:900px){#exportPanel{grid-row:1}}
