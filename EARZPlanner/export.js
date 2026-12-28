@@ -20,6 +20,7 @@ const scopes={year:'Whole year',filtered:'Filtered',selected:'Selected'};
 function entries(c){
  if(c.stale)throw Error('Refresh data before exporting. The last read is stale.');
  const scope=$('exScope').value,drafts=$('exDrafts').checked;
+ if(c.unmatched&&scope==='year')throw Error('Whole-year export paused. '+c.unmatched+' unmatched. Choose filtered or selected work, or open GIS review.');
  const rows=c.exportRows(drafts,scope==='filtered'),valid=months(c.year).map(m=>m.key);
  return rows.filter(({a})=>scope!=='selected'||c.selected.has(a.key)).map(({a,p,draft})=>{
   if(Number(p.FiscalYear)!==Number(c.year)||(p.TargetMonth&&!valid.includes(p.TargetMonth)))
@@ -183,7 +184,7 @@ function summary(){
   const label='EARZ Inspection Schedule FY'+c.year;
   if(!$('exTitle').value||$('exTitle').value===ui.defaultTitle)$('exTitle').value=label;
   ui.defaultTitle=label;
-  s.textContent=scopeLine(c.year,list)+' | '+plural(t.mains,'main')+' ('+ft(t.feet)+' ft'+(t.missing?', '+t.missing+' missing lengths':'')+'), '+plural(t.manholes,'manhole')+'.'+(skipped?' '+skipped+' selected without a matching plan excluded.':'');
+  s.textContent=(c.unmatched?'Matched only. '+c.unmatched+' excluded for GIS review. ':'')+scopeLine(c.year,list)+' | '+plural(t.mains,'main')+' ('+ft(t.feet)+' ft'+(t.missing?', '+t.missing+' missing lengths':'')+'), '+plural(t.manholes,'manhole')+'.'+(skipped?' '+skipped+' selected without a matching plan excluded.':'');
   if(!list.length){s.textContent+=' No matching work. Check the scope and draft option.';return;}
   fit.disabled=ui.busy;
   title(c);
