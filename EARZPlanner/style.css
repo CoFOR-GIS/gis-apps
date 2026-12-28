@@ -119,3 +119,14 @@
 .export-actions{display:flex;gap:8px;flex-wrap:wrap}
 .export-actions button{flex:1 1 auto}
 @media(max-width:900px){#exportPanel{grid-row:1}}
+
+#unmatchedNotice:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:10px;border-left:4px solid #a8790f;background:#fff5da;color:#192737;font-size:14px}
+#unmatchedNotice span{flex:1 1 340px}
+#unmatchedDialog{width:min(675px,94vw);color:#192737}
+#unmatchedHelp{line-height:1.45;color:#41506a}
+#unmatchedList{padding:0;max-height:50vh;overflow:auto;list-style:none}
+#unmatchedList li{border-top:1px solid var(--line);padding:14px 6px;overflow-wrap:anywhere}
+#unmatchedList p{margin:6px 0}
+#unmatchedList code{color:#41506a;user-select:all}
+#unmatchedList summary{cursor:pointer;color:#205e4b;margin-top:8px;font-weight:700}
+.unmatched-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
